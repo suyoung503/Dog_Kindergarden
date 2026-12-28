@@ -46,3 +46,25 @@ jobs:
 
       - name: Verify Swift release gate control flow without Xcode
         run: node scripts/test-release-swift-gate.mjs
+
+  booking-api-qa:
+    # Independent of the audit gate so booking results are recorded even when audit fails.
+    # The existing release gate still reports audit failures independently.
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend-cloudflare/package-lock.json
+      - name: Install locked dependencies
+        working-directory: backend-cloudflare
+        run: npm ci --ignore-scripts
+      - name: Run isolated booking QA
+        working-directory: backend-cloudflare
+        run: npm run test:booking-qa
